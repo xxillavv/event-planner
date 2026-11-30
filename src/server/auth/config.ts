@@ -1,10 +1,10 @@
 import { PrismaAdapter } from "@auth/prisma-adapter";
-import bcrypt from "bcryptjs";
 import { type DefaultSession, type NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 
 import { signInSchema } from "~/lib/schemas/auth";
+import { verifyPassword } from "~/server/auth/password";
 import { db } from "~/server/db";
 
 declare module "next-auth" {
@@ -14,8 +14,6 @@ declare module "next-auth" {
     } & DefaultSession["user"];
   }
 }
-
-const DUMMY_HASH = bcrypt.hashSync("timing-safe-dummy", 10);
 
 export const authConfig = {
   providers: [
@@ -40,11 +38,11 @@ export const authConfig = {
           },
         });
 
-        const isValid = await bcrypt.compare(
+        const isValid = await verifyPassword(
           parsed.data.password,
-          user?.password ?? DUMMY_HASH,
+          user?.password,
         );
-        if (!user?.password || !isValid) return null;
+        if (!user || !isValid) return null;
 
         return {
           id: user.id,
