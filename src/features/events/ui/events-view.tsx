@@ -26,9 +26,11 @@ import {
   EventEditor,
   type EditorState,
 } from "~/features/events/ui/event-editor";
+import { DeleteEventDialog } from "~/features/events/ui/delete-event-dialog";
 import { EventsList } from "~/features/events/ui/events-list";
 import { EventsToolbar } from "~/features/events/ui/events-toolbar";
 import { MonthCalendar } from "~/features/events/ui/month-calendar";
+import { type CalendarEvent } from "~/features/events/lib/types";
 import { dayjs, type Dayjs } from "~/shared/lib/dayjs";
 import { api } from "~/trpc/react";
 
@@ -44,10 +46,14 @@ export function EventsView() {
   const today = useToday();
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<CalendarEvent | null>(null);
 
-  const { data, error, isFetching } = api.event.list.useQuery(range, {
-    placeholderData: keepPreviousData,
-  });
+  const { data, error, isFetching, isPending } = api.event.list.useQuery(
+    range,
+    {
+      placeholderData: keepPreviousData,
+    },
+  );
   const events = useMemo(() => data ?? [], [data]);
   const eventsByDay = useMemo(() => groupByDay(events), [events]);
   const monthEvents = useMemo(
@@ -74,6 +80,7 @@ export function EventsView() {
 
   const handleFinish = (message: string) => {
     setEditor(null);
+    setDeleting(null);
     setNotice(message);
   };
 
@@ -104,9 +111,10 @@ export function EventsView() {
         <EventsList
           month={month}
           events={monthEvents}
-          loading={data === undefined && isFetching}
+          loading={isPending}
           today={today}
           onSelectEvent={(event) => setEditor({ mode: "edit", event })}
+          onDeleteEvent={setDeleting}
           onCreate={() =>
             setEditor({ mode: "create", day: defaultCreateDay(month) })
           }
@@ -119,6 +127,14 @@ export function EventsView() {
           onClose={() => setEditor(null)}
           onFinish={handleFinish}
           onReload={(event) => setEditor({ mode: "edit", event })}
+        />
+      )}
+      {deleting && (
+        <DeleteEventDialog
+          key={deleting.id}
+          event={deleting}
+          onClose={() => setDeleting(null)}
+          onFinish={handleFinish}
         />
       )}
       <Snackbar

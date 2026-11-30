@@ -1,11 +1,14 @@
 "use client";
 
 import AddIcon from "@mui/icons-material/Add";
+import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import EventBusyIcon from "@mui/icons-material/EventBusy";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
+import IconButton from "@mui/material/IconButton";
 import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import ListItemButton from "@mui/material/ListItemButton";
 import Paper from "@mui/material/Paper";
 import Skeleton from "@mui/material/Skeleton";
@@ -25,6 +28,7 @@ type EventsListProps = {
   loading: boolean;
   today: string | null;
   onSelectEvent: (event: CalendarEvent) => void;
+  onDeleteEvent: (event: CalendarEvent) => void;
   onCreate: () => void;
 };
 
@@ -83,6 +87,7 @@ export function EventsList({
   loading,
   today,
   onSelectEvent,
+  onDeleteEvent,
   onCreate,
 }: EventsListProps) {
   const days = useMemo(() => [...groupByDay(events)], [events]);
@@ -115,63 +120,76 @@ export function EventsList({
               {dayEvents.map((event, index) => {
                 const color = importanceColor[event.importance];
                 return (
-                  <ListItemButton
+                  <ListItem
                     key={event.id}
+                    disablePadding
                     divider={index < dayEvents.length - 1}
-                    onClick={() => onSelectEvent(event)}
-                    sx={{ alignItems: "flex-start", gap: 2, py: 1.5 }}
-                  >
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        width: 44,
-                        flexShrink: 0,
-                        pt: 0.25,
-                        color: "text.secondary",
-                        fontVariantNumeric: "tabular-nums",
-                      }}
-                    >
-                      {dayjs(event.date).format("HH:mm")}
-                    </Typography>
-                    <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-                      <Stack
-                        direction="row"
-                        spacing={1}
-                        sx={{ alignItems: "center", minWidth: 0 }}
+                    secondaryAction={
+                      <IconButton
+                        edge="end"
+                        aria-label={`Видалити подію «${event.title}»`}
+                        onClick={() => onDeleteEvent(event)}
                       >
-                        <Typography
-                          variant="body1"
-                          noWrap
-                          sx={{ fontWeight: 500 }}
+                        <DeleteOutlinedIcon fontSize="small" />
+                      </IconButton>
+                    }
+                  >
+                    <ListItemButton
+                      onClick={() => onSelectEvent(event)}
+                      sx={{ alignItems: "flex-start", gap: 2, py: 1.5, pr: 7 }}
+                    >
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          width: 44,
+                          flexShrink: 0,
+                          pt: 0.25,
+                          color: "text.secondary",
+                          fontVariantNumeric: "tabular-nums",
+                        }}
+                      >
+                        {dayjs(event.date).format("HH:mm")}
+                      </Typography>
+                      <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+                        <Stack
+                          direction="row"
+                          spacing={1}
+                          sx={{ alignItems: "center", minWidth: 0 }}
                         >
-                          {event.title}
-                        </Typography>
-                        <Chip
-                          label={importanceLabel[event.importance]}
-                          size="small"
-                          color={color}
-                          variant="outlined"
-                          sx={{ flexShrink: 0 }}
-                        />
-                      </Stack>
-                      {event.description && (
-                        <Typography
-                          variant="body2"
-                          sx={{
-                            mt: 0.5,
-                            color: "text.secondary",
-                            display: "-webkit-box",
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: "vertical",
-                            overflow: "hidden",
-                            whiteSpace: "pre-line",
-                          }}
-                        >
-                          {event.description}
-                        </Typography>
-                      )}
-                    </Box>
-                  </ListItemButton>
+                          <Typography
+                            variant="body1"
+                            noWrap
+                            sx={{ fontWeight: 500 }}
+                          >
+                            {event.title}
+                          </Typography>
+                          <Chip
+                            label={importanceLabel[event.importance]}
+                            size="small"
+                            color={color}
+                            variant="outlined"
+                            sx={{ flexShrink: 0 }}
+                          />
+                        </Stack>
+                        {event.description && (
+                          <Typography
+                            variant="body2"
+                            sx={{
+                              mt: 0.5,
+                              color: "text.secondary",
+                              display: "-webkit-box",
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: "vertical",
+                              overflow: "hidden",
+                              whiteSpace: "pre-line",
+                            }}
+                          >
+                            {event.description}
+                          </Typography>
+                        )}
+                      </Box>
+                    </ListItemButton>
+                  </ListItem>
                 );
               })}
             </List>
