@@ -16,6 +16,7 @@ import {
   parseMonth,
   toMonthParam,
 } from "~/features/events/lib/calendar";
+import { parseFilters, toImportanceParam } from "~/features/events/lib/filters";
 import {
   DEFAULT_VIEW,
   parseView,
@@ -27,6 +28,7 @@ import {
   type EditorState,
 } from "~/features/events/ui/event-editor";
 import { DeleteEventDialog } from "~/features/events/ui/delete-event-dialog";
+import { EventsFilters } from "~/features/events/ui/events-filters";
 import { EventsList } from "~/features/events/ui/events-list";
 import { EventsToolbar } from "~/features/events/ui/events-toolbar";
 import { MonthCalendar } from "~/features/events/ui/month-calendar";
@@ -43,13 +45,21 @@ export function EventsView() {
     () => (view === "list" ? getMonthRange(month) : getGridRange(month)),
     [view, month],
   );
+  const filters = useMemo(() => parseFilters(searchParams), [searchParams]);
+  const queryInput = useMemo(
+    () => ({
+      ...range,
+      importance: filters.importance.length ? filters.importance : undefined,
+    }),
+    [range, filters.importance],
+  );
   const today = useToday();
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<CalendarEvent | null>(null);
 
   const { data, error, isFetching, isPending } = api.event.list.useQuery(
-    range,
+    queryInput,
     {
       placeholderData: keepPreviousData,
     },
@@ -92,6 +102,12 @@ export function EventsView() {
         onMonthChange={handleMonthChange}
         onViewChange={handleViewChange}
         onCreate={() => setEditor({ mode: "create", day: dayjs() })}
+      />
+      <EventsFilters
+        importance={filters.importance}
+        onImportanceChange={(importance) =>
+          setParam("importance", toImportanceParam(importance))
+        }
       />
       <Box sx={{ height: 4, mb: 1 }}>{isFetching && <LinearProgress />}</Box>
       {error && (
