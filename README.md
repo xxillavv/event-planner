@@ -74,7 +74,7 @@
 |---|---|
 | `DATABASE_URL` | Рядок підключення до PostgreSQL |
 | `AUTH_SECRET` | Ключ для підпису JWT. Згенерувати: `npx auth secret` |
-| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | OAuth-клієнт Google. У режимі розробки необов'язкові: без них працює вхід через email і пароль |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | OAuth-клієнт Google. Необов'язкові: без них застосунок збирається й працює, вхід через email і пароль доступний, а кнопка Google не спрацює |
 
 ### Google OAuth
 
