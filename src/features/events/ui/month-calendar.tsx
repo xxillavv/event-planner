@@ -4,9 +4,11 @@ import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import { useState } from "react";
 
 import { getMonthGrid, toDayKey } from "~/features/events/lib/calendar";
 import { type CalendarEvent } from "~/features/events/lib/types";
+import { DayEventsPopover } from "~/features/events/ui/day-events-popover";
 import { EventChip } from "~/features/events/ui/event-chip";
 import { type Dayjs } from "~/shared/lib/dayjs";
 import { importanceColor } from "~/shared/theme";
@@ -33,6 +35,15 @@ export function MonthCalendar({
   onSelectEvent,
 }: MonthCalendarProps) {
   const weeks = getMonthGrid(month);
+  const [expanded, setExpanded] = useState<{
+    anchor: HTMLElement;
+    day: Dayjs;
+  } | null>(null);
+
+  const expandDay = (day: Dayjs) => (event: React.MouseEvent<HTMLElement>) => {
+    event.stopPropagation();
+    setExpanded({ anchor: event.currentTarget, day });
+  };
 
   return (
     <Box
@@ -122,28 +133,32 @@ export function MonthCalendar({
                 >
                   {day.date()}
                 </ButtonBase>
-                <Stack
-                  direction="row"
-                  useFlexGap
-                  sx={{
-                    display: { xs: "flex", sm: "none" },
-                    flexWrap: "wrap",
-                    gap: 0.5,
-                    px: 0.5,
-                  }}
-                >
-                  {events.slice(0, MAX_DOTS).map((event) => (
-                    <Box
-                      key={event.id}
-                      sx={{
-                        width: 6,
-                        height: 6,
-                        borderRadius: "50%",
-                        bgcolor: `${importanceColor[event.importance]}.main`,
-                      }}
-                    />
-                  ))}
-                </Stack>
+                {events.length > 0 && (
+                  <ButtonBase
+                    aria-label={`Події ${day.format("D MMMM")}: ${events.length}`}
+                    onClick={expandDay(day)}
+                    sx={{
+                      display: { xs: "flex", sm: "none" },
+                      flexWrap: "wrap",
+                      justifyContent: "flex-start",
+                      gap: 0.5,
+                      p: 0.5,
+                      borderRadius: 1,
+                    }}
+                  >
+                    {events.slice(0, MAX_DOTS).map((event) => (
+                      <Box
+                        key={event.id}
+                        sx={{
+                          width: 6,
+                          height: 6,
+                          borderRadius: "50%",
+                          bgcolor: `${importanceColor[event.importance]}.main`,
+                        }}
+                      />
+                    ))}
+                  </ButtonBase>
+                )}
                 <Stack
                   spacing={0.5}
                   sx={{ display: { xs: "none", sm: "flex" } }}
@@ -158,12 +173,19 @@ export function MonthCalendar({
                     />
                   ))}
                   {hidden > 0 && (
-                    <Typography
-                      variant="caption"
-                      sx={{ px: 0.75, color: "text.secondary" }}
+                    <ButtonBase
+                      onClick={expandDay(day)}
+                      sx={{
+                        justifyContent: "flex-start",
+                        px: 0.75,
+                        borderRadius: 1,
+                        typography: "caption",
+                        color: "text.secondary",
+                        "&:hover": { color: "text.primary" },
+                      }}
                     >
                       ще {hidden}
-                    </Typography>
+                    </ButtonBase>
                   )}
                 </Stack>
               </Box>
@@ -171,6 +193,13 @@ export function MonthCalendar({
           })}
         </Box>
       ))}
+      <DayEventsPopover
+        anchorEl={expanded?.anchor ?? null}
+        day={expanded?.day ?? null}
+        events={expanded ? (eventsByDay.get(toDayKey(expanded.day)) ?? []) : []}
+        onClose={() => setExpanded(null)}
+        onSelectEvent={onSelectEvent}
+      />
     </Box>
   );
 }
