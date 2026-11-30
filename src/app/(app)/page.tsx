@@ -1,6 +1,6 @@
 import Typography from "@mui/material/Typography";
 
-import { EventsCalendar } from "~/features/events/ui/events-calendar";
+import { EventsView } from "~/features/events/ui/events-view";
 
 export default function Home() {
   return (
@@ -8,7 +8,7 @@ export default function Home() {
       <Typography variant="h4" component="h1" sx={{ mb: 3 }}>
         Мої події
       </Typography>
-      <EventsCalendar />
+      <EventsView />
     </>
   );
 }

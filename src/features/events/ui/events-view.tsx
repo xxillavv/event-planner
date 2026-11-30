@@ -25,7 +25,7 @@ import { MonthCalendar } from "~/features/events/ui/month-calendar";
 import { dayjs, type Dayjs } from "~/shared/lib/dayjs";
 import { api } from "~/trpc/react";
 
-export function EventsCalendar() {
+export function EventsView() {
   const searchParams = useSearchParams();
   const monthParam = toMonthParam(parseMonth(searchParams.get("month")));
   const month = useMemo(() => parseMonth(monthParam), [monthParam]);
