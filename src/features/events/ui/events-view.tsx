@@ -50,6 +50,10 @@ export function EventsView() {
   });
   const events = useMemo(() => data ?? [], [data]);
   const eventsByDay = useMemo(() => groupByDay(events), [events]);
+  const monthEvents = useMemo(
+    () => events.filter((event) => dayjs(event.date).isSame(month, "month")),
+    [events, month],
+  );
 
   const setParam = (key: string, value: string | null) => {
     const params = new URLSearchParams(searchParams);
@@ -64,6 +68,9 @@ export function EventsView() {
 
   const handleViewChange = (next: EventsViewMode) =>
     setParam("view", next === DEFAULT_VIEW ? null : next);
+
+  const defaultCreateDay = (target: Dayjs) =>
+    target.isSame(dayjs(), "month") ? dayjs() : target.startOf("month");
 
   const handleFinish = (message: string) => {
     setEditor(null);
@@ -95,9 +102,14 @@ export function EventsView() {
         />
       ) : (
         <EventsList
-          events={events}
+          month={month}
+          events={monthEvents}
+          loading={data === undefined && isFetching}
           today={today}
           onSelectEvent={(event) => setEditor({ mode: "edit", event })}
+          onCreate={() =>
+            setEditor({ mode: "create", day: defaultCreateDay(month) })
+          }
         />
       )}
       {editor && (
