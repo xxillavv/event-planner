@@ -13,19 +13,17 @@ import {
   getGridRange,
   groupByDay,
   parseMonth,
-  toDayKey,
   toMonthParam,
 } from "~/features/events/lib/calendar";
 import { CalendarToolbar } from "~/features/events/ui/calendar-toolbar";
 import {
+  editorKey,
   EventEditor,
   type EditorState,
 } from "~/features/events/ui/event-editor";
 import { MonthCalendar } from "~/features/events/ui/month-calendar";
 import { dayjs, type Dayjs } from "~/shared/lib/dayjs";
 import { api } from "~/trpc/react";
-
-const editorKey = (state: EditorState) => `create-${toDayKey(state.day)}`;
 
 export function EventsCalendar() {
   const searchParams = useSearchParams();
@@ -47,7 +45,7 @@ export function EventsCalendar() {
     window.history.pushState(null, "", `?${params.toString()}`);
   };
 
-  const handleSaved = (message: string) => {
+  const handleFinish = (message: string) => {
     setEditor(null);
     setNotice(message);
   };
@@ -70,13 +68,15 @@ export function EventsCalendar() {
         eventsByDay={eventsByDay}
         today={today}
         onSelectDay={(day) => setEditor({ mode: "create", day })}
+        onSelectEvent={(event) => setEditor({ mode: "edit", event })}
       />
       {editor && (
         <EventEditor
           key={editorKey(editor)}
           state={editor}
           onClose={() => setEditor(null)}
-          onSaved={handleSaved}
+          onFinish={handleFinish}
+          onReload={(event) => setEditor({ mode: "edit", event })}
         />
       )}
       <Snackbar

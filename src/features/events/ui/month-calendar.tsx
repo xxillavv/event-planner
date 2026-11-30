@@ -6,26 +6,20 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
 import { getMonthGrid, toDayKey } from "~/features/events/lib/calendar";
+import { type CalendarEvent } from "~/features/events/lib/types";
 import { EventChip } from "~/features/events/ui/event-chip";
 import { type Dayjs } from "~/shared/lib/dayjs";
 import { importanceColor } from "~/shared/theme";
-import { type Importance } from "../../../../generated/prisma/enums";
 
 const MAX_VISIBLE = 3;
 const MAX_DOTS = 6;
-
-export type CalendarEvent = {
-  id: string;
-  title: string;
-  date: Date;
-  importance: Importance;
-};
 
 type MonthCalendarProps = {
   month: Dayjs;
   eventsByDay: Map<string, CalendarEvent[]>;
   today: string | null;
   onSelectDay: (day: Dayjs) => void;
+  onSelectEvent: (event: CalendarEvent) => void;
 };
 
 const visibleEvents = (events: CalendarEvent[]) =>
@@ -36,6 +30,7 @@ export function MonthCalendar({
   eventsByDay,
   today,
   onSelectDay,
+  onSelectEvent,
 }: MonthCalendarProps) {
   const weeks = getMonthGrid(month);
 
@@ -159,6 +154,7 @@ export function MonthCalendar({
                       title={event.title}
                       date={event.date}
                       importance={event.importance}
+                      onClick={() => onSelectEvent(event)}
                     />
                   ))}
                   {hidden > 0 && (
