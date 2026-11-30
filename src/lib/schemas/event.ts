@@ -41,6 +41,10 @@ export const deleteEventSchema = z.object({
   version: versionSchema,
 });
 
+export const eventByIdSchema = z.object({
+  id: idSchema,
+});
+
 export const listEventsSchema = z
   .object({
     from: z.date().optional(),

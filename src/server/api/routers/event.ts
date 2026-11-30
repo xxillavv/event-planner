@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 
 import {
   deleteEventSchema,
+  eventByIdSchema,
   eventInputSchema,
   listEventsSchema,
   updateEventSchema,
@@ -40,6 +41,22 @@ const handleStaleWrite = async (
 };
 
 export const eventRouter = createTRPCRouter({
+  byId: protectedProcedure
+    .input(eventByIdSchema)
+    .query(async ({ ctx, input }) => {
+      const event = await ctx.db.event.findFirst({
+        where: { id: input.id, userId: ctx.session.user.id },
+        select: eventSelect,
+      });
+      if (!event) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Подію не знайдено",
+        });
+      }
+      return event;
+    }),
+
   list: protectedProcedure.input(listEventsSchema).query(({ ctx, input }) => {
     const { from, to, importance, search } = input;
 
