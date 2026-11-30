@@ -61,8 +61,40 @@ export function EventEditor({
     try {
       onReload(await utils.client.event.byId.query({ id }));
     } catch (error) {
-      onFinish(toFormFeedback(error).formError ?? "Подію не знайдено");
+      const deleted = isTRPCError(error) && error.data?.code === "NOT_FOUND";
+      onFinish(
+        deleted
+          ? "Подію вже видалено"
+          : (toFormFeedback(error).formError ?? "Подію не знайдено"),
+      );
     }
+  };
+
+  const handleStaleWrite = (
+    error: unknown,
+    event: CalendarEvent,
+  ): EventFormFeedback | void => {
+    if (!isTRPCError(error)) return toFormFeedback(error);
+    const code = error.data?.code;
+
+    if (code === "NOT_FOUND") {
+      void utils.event.list.invalidate();
+      onFinish("Подію вже видалено");
+      return;
+    }
+
+    if (code === "CONFLICT") {
+      void utils.event.list.invalidate();
+      return {
+        formError: error.message,
+        action: {
+          label: "Завантажити актуальну версію",
+          onClick: () => void reloadLatest(event.id),
+        },
+      };
+    }
+
+    return toFormFeedback(error);
   };
 
   const handleSubmit = async (
@@ -79,23 +111,9 @@ export function EventEditor({
         });
       }
     } catch (error) {
-      if (state.mode === "edit" && isTRPCError(error)) {
-        const code = error.data?.code;
-        if (code === "CONFLICT" || code === "NOT_FOUND") {
-          void utils.event.list.invalidate();
-        }
-        if (code === "CONFLICT") {
-          const { id } = state.event;
-          return {
-            formError: error.message,
-            action: {
-              label: "Завантажити актуальну версію",
-              onClick: () => void reloadLatest(id),
-            },
-          };
-        }
-      }
-      return toFormFeedback(error);
+      return state.mode === "edit"
+        ? handleStaleWrite(error, state.event)
+        : toFormFeedback(error);
     }
 
     void utils.event.list.invalidate();
@@ -108,7 +126,7 @@ export function EventEditor({
     try {
       await remove.mutateAsync({ id: event.id, version: event.version });
     } catch (error) {
-      return toFormFeedback(error);
+      return handleStaleWrite(error, event);
     }
     void utils.event.list.invalidate();
     onFinish("Подію видалено");
