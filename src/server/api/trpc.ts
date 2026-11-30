@@ -13,6 +13,7 @@ import { ZodError } from "zod";
 
 import { auth } from "~/server/auth";
 import { db } from "~/server/db";
+import { isPrismaError, PRISMA_ERROR } from "~/server/prisma-errors";
 
 /**
  * 1. CONTEXT
@@ -89,6 +90,27 @@ const timingMiddleware = t.middleware(async ({ next, path }) => {
   return result;
 });
 
+const errorMappingMiddleware = t.middleware(async ({ next, path }) => {
+  const result = await next();
+  if (result.ok) return result;
+
+  const { error } = result;
+
+  if (isPrismaError(error.cause, PRISMA_ERROR.RECORD_NOT_FOUND)) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "Запис не знайдено" });
+  }
+
+  if (error.code === "INTERNAL_SERVER_ERROR") {
+    console.error(`[TRPC] ${path} failed`, error.cause ?? error);
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "Щось пішло не так. Спробуйте ще раз",
+    });
+  }
+
+  return result;
+});
+
 /**
  * Public (unauthenticated) procedure
  *
@@ -96,7 +118,9 @@ const timingMiddleware = t.middleware(async ({ next, path }) => {
  * guarantee that a user querying is authorized, but you can still access user session data if they
  * are logged in.
  */
-export const publicProcedure = t.procedure.use(timingMiddleware);
+export const publicProcedure = t.procedure
+  .use(timingMiddleware)
+  .use(errorMappingMiddleware);
 
 /**
  * Protected (authenticated) procedure
@@ -108,6 +132,7 @@ export const publicProcedure = t.procedure.use(timingMiddleware);
  */
 export const protectedProcedure = t.procedure
   .use(timingMiddleware)
+  .use(errorMappingMiddleware)
   .use(({ ctx, next }) => {
     if (!ctx.session?.user) {
       throw new TRPCError({ code: "UNAUTHORIZED" });
