@@ -15,13 +15,16 @@ declare module "next-auth" {
 export const authConfig = {
   providers: [Google],
   adapter: PrismaAdapter(db),
+  session: { strategy: "jwt" },
+  pages: { signIn: "/login" },
   callbacks: {
-    session: ({ session, user }) => ({
-      ...session,
-      user: {
-        ...session.user,
-        id: user.id,
-      },
-    }),
+    jwt: ({ token, user }) => {
+      if (user?.id) token.sub = user.id;
+      return token;
+    },
+    session: ({ session, token }) => {
+      if (token.sub) session.user.id = token.sub;
+      return session;
+    },
   },
 } satisfies NextAuthConfig;
