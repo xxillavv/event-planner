@@ -9,6 +9,7 @@ import ListItemIcon from "@mui/material/ListItemIcon";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import Typography from "@mui/material/Typography";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState, useTransition } from "react";
 
 import { logout } from "~/server/actions/auth";
@@ -22,10 +23,12 @@ type UserMenuProps = {
 export function UserMenu({ name, email, image }: UserMenuProps) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [isPending, startTransition] = useTransition();
+  const queryClient = useQueryClient();
   const label = name ?? email ?? "";
 
   const handleLogout = () => {
     startTransition(async () => {
+      queryClient.clear();
       await logout();
     });
   };

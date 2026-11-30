@@ -4,6 +4,7 @@ import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState, useTransition } from "react";
 
 import { signUpSchema, type SignUpInput } from "~/lib/schemas/auth";
@@ -19,6 +20,7 @@ export function RegisterForm() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors<SignUpInput>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const queryClient = useQueryClient();
 
   const handleChange =
     (field: keyof SignUpInput) =>
@@ -37,6 +39,7 @@ export function RegisterForm() {
       return;
     }
 
+    queryClient.clear();
     startTransition(async () => {
       const result = await register(parsed.data);
       if (result.error === "VALIDATION") {
