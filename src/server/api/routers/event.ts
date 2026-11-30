@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 
 import {
+  deleteEventSchema,
   eventInputSchema,
   listEventsSchema,
   updateEventSchema,
@@ -80,6 +81,20 @@ export const eventRouter = createTRPCRouter({
           data: { ...data, version: { increment: 1 } },
           select: eventSelect,
         });
+      } catch (error) {
+        return handleStaleWrite(error, ctx.db, { id, userId });
+      }
+    }),
+
+  delete: protectedProcedure
+    .input(deleteEventSchema)
+    .mutation(async ({ ctx, input }) => {
+      const { id, version } = input;
+      const userId = ctx.session.user.id;
+
+      try {
+        await ctx.db.event.delete({ where: { id, userId, version } });
+        return { id };
       } catch (error) {
         return handleStaleWrite(error, ctx.db, { id, userId });
       }
