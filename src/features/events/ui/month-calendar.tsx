@@ -7,9 +7,11 @@ import Typography from "@mui/material/Typography";
 import { getMonthGrid, toDayKey } from "~/features/events/lib/calendar";
 import { EventChip } from "~/features/events/ui/event-chip";
 import { type Dayjs } from "~/shared/lib/dayjs";
+import { importanceColor } from "~/shared/theme";
 import { type Importance } from "../../../../generated/prisma/enums";
 
 const MAX_VISIBLE = 3;
+const MAX_DOTS = 6;
 
 export type CalendarEvent = {
   id: string;
@@ -88,7 +90,7 @@ export function MonthCalendar({
                 key={key}
                 aria-label={day.format("D MMMM YYYY")}
                 sx={{
-                  minHeight: 112,
+                  minHeight: { xs: 56, sm: 112 },
                   p: 0.5,
                   minWidth: 0,
                   borderTop: 1,
@@ -118,7 +120,32 @@ export function MonthCalendar({
                 >
                   {day.date()}
                 </Typography>
-                <Stack spacing={0.5}>
+                <Stack
+                  direction="row"
+                  useFlexGap
+                  sx={{
+                    display: { xs: "flex", sm: "none" },
+                    flexWrap: "wrap",
+                    gap: 0.5,
+                    px: 0.5,
+                  }}
+                >
+                  {events.slice(0, MAX_DOTS).map((event) => (
+                    <Box
+                      key={event.id}
+                      sx={{
+                        width: 6,
+                        height: 6,
+                        borderRadius: "50%",
+                        bgcolor: `${importanceColor[event.importance]}.main`,
+                      }}
+                    />
+                  ))}
+                </Stack>
+                <Stack
+                  spacing={0.5}
+                  sx={{ display: { xs: "none", sm: "flex" } }}
+                >
                   {shown.map((event) => (
                     <EventChip
                       key={event.id}
