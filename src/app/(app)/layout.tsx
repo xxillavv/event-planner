@@ -3,6 +3,7 @@ import Container from "@mui/material/Container";
 import { UserMenu } from "~/features/auth/ui/user-menu";
 import { auth } from "~/server/auth";
 import { AppHeader } from "~/shared/ui/app-header";
+import { ColorModeToggle } from "~/shared/ui/color-mode-toggle";
 
 export default async function AppLayout({
   children,
@@ -13,6 +14,7 @@ export default async function AppLayout({
   return (
     <>
       <AppHeader>
+        <ColorModeToggle />
         {user && (
           <UserMenu name={user.name} email={user.email} image={user.image} />
         )}

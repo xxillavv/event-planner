@@ -4,6 +4,8 @@ import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
+import { ColorModeToggle } from "~/shared/ui/color-mode-toggle";
+
 export default function AuthLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -16,8 +18,12 @@ export default function AuthLayout({
         placeItems: "center",
         p: 2,
         bgcolor: "background.default",
+        position: "relative",
       }}
     >
+      <Box sx={{ position: "absolute", top: 8, right: 8 }}>
+        <ColorModeToggle />
+      </Box>
       <Paper
         variant="outlined"
         sx={{ width: "100%", maxWidth: 420, p: { xs: 3, sm: 4 } }}
