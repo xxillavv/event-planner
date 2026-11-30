@@ -32,6 +32,13 @@ type EventsListProps = {
   onCreate: () => void;
 };
 
+const formatDayHeading = (key: string) => {
+  const day = dayjs(key);
+  return day.format(
+    day.isSame(dayjs(), "year") ? "dddd, D MMMM" : "dddd, D MMMM YYYY",
+  );
+};
+
 const capitalize = (value: string) =>
   value.charAt(0).toUpperCase() + value.slice(1);
 
@@ -109,7 +116,7 @@ export function EventsList({
               component="h3"
               sx={{ fontWeight: 600 }}
             >
-              {capitalize(dayjs(key).format("dddd, D MMMM"))}
+              {capitalize(formatDayHeading(key))}
             </Typography>
             {key === today && (
               <Chip label="Сьогодні" size="small" color="primary" />

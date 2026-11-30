@@ -29,5 +29,16 @@ export const toImportanceParam = (importance: Importance[]) =>
 export const toSearchParam = (search: string) =>
   search.trim() ? search.slice(0, SEARCH_MAX_LENGTH) : null;
 
+const pluralEvents = (count: number) => {
+  const lastTwo = count % 100;
+  const last = count % 10;
+  if (last === 1 && lastTwo !== 11) return "подію";
+  if (last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14)) return "події";
+  return "подій";
+};
+
+export const formatFoundCount = (count: number) =>
+  `Знайдено ${count} ${pluralEvents(count)}`;
+
 export const hasActiveFilters = ({ search, importance }: EventFilters) =>
   search.trim() !== "" || importance.length > 0;

@@ -18,6 +18,7 @@ import { dayjs, type Dayjs } from "~/shared/lib/dayjs";
 type EventsToolbarProps = {
   month: Dayjs;
   view: EventsViewMode;
+  searching: boolean;
   onMonthChange: (month: Dayjs) => void;
   onViewChange: (view: EventsViewMode) => void;
   onCreate: () => void;
@@ -29,6 +30,7 @@ const capitalize = (value: string) =>
 export function EventsToolbar({
   month,
   view,
+  searching,
   onMonthChange,
   onViewChange,
   onCreate,
@@ -45,45 +47,51 @@ export function EventsToolbar({
         sx={{ flexGrow: 1, minWidth: 0 }}
         noWrap
       >
-        {capitalize(month.format("MMMM YYYY"))}
+        {searching
+          ? "Результати пошуку"
+          : capitalize(month.format("MMMM YYYY"))}
       </Typography>
-      <ToggleButtonGroup
-        exclusive
-        size="small"
-        value={view}
-        onChange={(_event, value: EventsViewMode | null) => {
-          if (value) onViewChange(value);
-        }}
-        aria-label="Вигляд"
-      >
-        <ToggleButton value="calendar" aria-label="Календар">
-          <CalendarMonthIcon fontSize="small" />
-        </ToggleButton>
-        <ToggleButton value="list" aria-label="Список">
-          <ViewListIcon fontSize="small" />
-        </ToggleButton>
-      </ToggleButtonGroup>
-      <Button
-        variant="outlined"
-        size="small"
-        onClick={() => onMonthChange(dayjs().startOf("month"))}
-      >
-        Сьогодні
-      </Button>
-      <Stack direction="row">
-        <IconButton
-          aria-label="Попередній місяць"
-          onClick={() => onMonthChange(month.subtract(1, "month"))}
-        >
-          <ChevronLeftIcon />
-        </IconButton>
-        <IconButton
-          aria-label="Наступний місяць"
-          onClick={() => onMonthChange(month.add(1, "month"))}
-        >
-          <ChevronRightIcon />
-        </IconButton>
-      </Stack>
+      {!searching && (
+        <>
+          <ToggleButtonGroup
+            exclusive
+            size="small"
+            value={view}
+            onChange={(_event, value: EventsViewMode | null) => {
+              if (value) onViewChange(value);
+            }}
+            aria-label="Вигляд"
+          >
+            <ToggleButton value="calendar" aria-label="Календар">
+              <CalendarMonthIcon fontSize="small" />
+            </ToggleButton>
+            <ToggleButton value="list" aria-label="Список">
+              <ViewListIcon fontSize="small" />
+            </ToggleButton>
+          </ToggleButtonGroup>
+          <Button
+            variant="outlined"
+            size="small"
+            onClick={() => onMonthChange(dayjs().startOf("month"))}
+          >
+            Сьогодні
+          </Button>
+          <Stack direction="row">
+            <IconButton
+              aria-label="Попередній місяць"
+              onClick={() => onMonthChange(month.subtract(1, "month"))}
+            >
+              <ChevronLeftIcon />
+            </IconButton>
+            <IconButton
+              aria-label="Наступний місяць"
+              onClick={() => onMonthChange(month.add(1, "month"))}
+            >
+              <ChevronRightIcon />
+            </IconButton>
+          </Stack>
+        </>
+      )}
       <Button
         variant="contained"
         startIcon={<AddIcon />}

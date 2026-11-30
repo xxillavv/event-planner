@@ -4,6 +4,7 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import LinearProgress from "@mui/material/LinearProgress";
 import Snackbar from "@mui/material/Snackbar";
+import Typography from "@mui/material/Typography";
 import { keepPreviousData } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
@@ -17,6 +18,7 @@ import {
   toMonthParam,
 } from "~/features/events/lib/calendar";
 import {
+  formatFoundCount,
   parseFilters,
   toImportanceParam,
   toSearchParam,
@@ -45,11 +47,12 @@ export function EventsView() {
   const monthParam = toMonthParam(parseMonth(searchParams.get("month")));
   const month = useMemo(() => parseMonth(monthParam), [monthParam]);
   const view = parseView(searchParams.get("view"));
-  const range = useMemo(
-    () => (view === "list" ? getMonthRange(month) : getGridRange(month)),
-    [view, month],
-  );
   const filters = useMemo(() => parseFilters(searchParams), [searchParams]);
+  const searching = filters.search.trim() !== "";
+  const range = useMemo(() => {
+    if (searching) return {};
+    return view === "list" ? getMonthRange(month) : getGridRange(month);
+  }, [searching, view, month]);
   const queryInput = useMemo(
     () => ({
       ...range,
@@ -63,12 +66,10 @@ export function EventsView() {
   const [notice, setNotice] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<CalendarEvent | null>(null);
 
-  const { data, error, isFetching, isPending } = api.event.list.useQuery(
-    queryInput,
-    {
+  const { data, error, isFetching, isPending, isPlaceholderData } =
+    api.event.list.useQuery(queryInput, {
       placeholderData: keepPreviousData,
-    },
-  );
+    });
   const events = useMemo(() => data ?? [], [data]);
   const eventsByDay = useMemo(() => groupByDay(events), [events]);
   const monthEvents = useMemo(
@@ -114,6 +115,7 @@ export function EventsView() {
       <EventsToolbar
         month={month}
         view={view}
+        searching={searching}
         onMonthChange={handleMonthChange}
         onViewChange={handleViewChange}
         onCreate={() => setEditor({ mode: "create", day: dayjs() })}
@@ -132,7 +134,28 @@ export function EventsView() {
           {error.message}
         </Alert>
       )}
-      {view === "calendar" ? (
+      {searching ? (
+        <>
+          {!isPending && !isPlaceholderData && (
+            <Typography
+              variant="body2"
+              role="status"
+              sx={{ mb: 2, color: "text.secondary" }}
+            >
+              {formatFoundCount(events.length)}
+            </Typography>
+          )}
+          <EventsList
+            month={month}
+            events={events}
+            loading={isPending}
+            today={today}
+            onSelectEvent={(event) => setEditor({ mode: "edit", event })}
+            onDeleteEvent={setDeleting}
+            onCreate={() => setEditor({ mode: "create", day: dayjs() })}
+          />
+        </>
+      ) : view === "calendar" ? (
         <MonthCalendar
           month={month}
           eventsByDay={eventsByDay}
