@@ -1,3 +1,4 @@
+import { eventRouter } from "~/server/api/routers/event";
 import {
   createCallerFactory,
   createTRPCRouter,
@@ -11,6 +12,7 @@ import {
  */
 export const appRouter = createTRPCRouter({
   health: publicProcedure.query(() => ({ status: "ok" as const })),
+  event: eventRouter,
 });
 
 // export type definition of API
