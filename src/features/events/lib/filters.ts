@@ -26,10 +26,8 @@ export const parseFilters = (params: ParamsReader): EventFilters => {
 export const toImportanceParam = (importance: Importance[]) =>
   importance.length > 0 ? importance.join(",") : null;
 
-export const toSearchParam = (search: string) => {
-  const trimmed = search.trim();
-  return trimmed ? trimmed : null;
-};
+export const toSearchParam = (search: string) =>
+  search.trim() ? search.slice(0, SEARCH_MAX_LENGTH) : null;
 
 export const hasActiveFilters = ({ search, importance }: EventFilters) =>
   search.trim() !== "" || importance.length > 0;

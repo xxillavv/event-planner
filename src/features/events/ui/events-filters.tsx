@@ -8,16 +8,21 @@ import {
   importanceLabel,
   importanceOptions,
 } from "~/features/events/lib/importance";
+import { SearchField } from "~/features/events/ui/search-field";
 import { importanceColor } from "~/shared/theme";
 import { type Importance } from "../../../../generated/prisma/enums";
 
 type EventsFiltersProps = {
+  search: string;
   importance: Importance[];
+  onSearchChange: (search: string) => void;
   onImportanceChange: (importance: Importance[]) => void;
 };
 
 export function EventsFilters({
+  search,
   importance,
+  onSearchChange,
   onImportanceChange,
 }: EventsFiltersProps) {
   const toggle = (option: Importance) =>
@@ -31,36 +36,45 @@ export function EventsFilters({
 
   return (
     <Stack
-      direction="row"
+      direction={{ xs: "column", md: "row" }}
       useFlexGap
-      role="group"
-      aria-label="Фільтр за важливістю"
-      sx={{ flexWrap: "wrap", gap: 1, mb: 2 }}
+      sx={{ gap: 1.5, mb: 2, alignItems: { md: "center" } }}
     >
-      {importanceOptions.map((option) => {
-        const selected = importance.includes(option);
-        const color = importanceColor[option];
-        return (
-          <Chip
-            key={option}
-            label={importanceLabel[option]}
-            aria-pressed={selected}
-            onClick={() => toggle(option)}
-            color={selected ? color : "default"}
-            variant={selected ? "filled" : "outlined"}
-            icon={
-              <Box
-                sx={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: "50%",
-                  bgcolor: selected ? "currentColor" : `${color}.main`,
-                }}
-              />
-            }
-          />
-        );
-      })}
+      <Box sx={{ width: { xs: "100%", md: 360 } }}>
+        <SearchField value={search} onChange={onSearchChange} />
+      </Box>
+      <Stack
+        direction="row"
+        useFlexGap
+        role="group"
+        aria-label="Фільтр за важливістю"
+        sx={{ flexWrap: "wrap", gap: 1 }}
+      >
+        {importanceOptions.map((option) => {
+          const selected = importance.includes(option);
+          const color = importanceColor[option];
+          return (
+            <Chip
+              key={option}
+              label={importanceLabel[option]}
+              aria-pressed={selected}
+              onClick={() => toggle(option)}
+              color={selected ? color : "default"}
+              variant={selected ? "filled" : "outlined"}
+              icon={
+                <Box
+                  sx={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: "50%",
+                    bgcolor: selected ? "currentColor" : `${color}.main`,
+                  }}
+                />
+              }
+            />
+          );
+        })}
+      </Stack>
     </Stack>
   );
 }

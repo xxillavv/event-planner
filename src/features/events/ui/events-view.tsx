@@ -6,7 +6,7 @@ import LinearProgress from "@mui/material/LinearProgress";
 import Snackbar from "@mui/material/Snackbar";
 import { keepPreviousData } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { useToday } from "~/features/events/hooks/use-today";
 import {
@@ -16,7 +16,11 @@ import {
   parseMonth,
   toMonthParam,
 } from "~/features/events/lib/calendar";
-import { parseFilters, toImportanceParam } from "~/features/events/lib/filters";
+import {
+  parseFilters,
+  toImportanceParam,
+  toSearchParam,
+} from "~/features/events/lib/filters";
 import {
   DEFAULT_VIEW,
   parseView,
@@ -50,8 +54,9 @@ export function EventsView() {
     () => ({
       ...range,
       importance: filters.importance.length ? filters.importance : undefined,
+      search: filters.search.trim() || undefined,
     }),
-    [range, filters.importance],
+    [range, filters.importance, filters.search],
   );
   const today = useToday();
   const [editor, setEditor] = useState<EditorState | null>(null);
@@ -71,13 +76,23 @@ export function EventsView() {
     [events, month],
   );
 
-  const setParam = (key: string, value: string | null) => {
-    const params = new URLSearchParams(searchParams);
-    if (value === null) params.delete(key);
-    else params.set(key, value);
-    const query = params.toString();
-    window.history.pushState(null, "", query ? `?${query}` : "?");
-  };
+  const setParam = useCallback(
+    (key: string, value: string | null, { replace = false } = {}) => {
+      const params = new URLSearchParams(searchParams);
+      if (value === null) params.delete(key);
+      else params.set(key, value);
+      const query = params.toString();
+      const url = query ? `?${query}` : "?";
+      if (replace) window.history.replaceState(null, "", url);
+      else window.history.pushState(null, "", url);
+    },
+    [searchParams],
+  );
+
+  const handleSearchChange = useCallback(
+    (search: string) => setParam("q", toSearchParam(search), { replace: true }),
+    [setParam],
+  );
 
   const handleMonthChange = (next: Dayjs) =>
     setParam("month", toMonthParam(next));
@@ -104,7 +119,9 @@ export function EventsView() {
         onCreate={() => setEditor({ mode: "create", day: dayjs() })}
       />
       <EventsFilters
+        search={filters.search}
         importance={filters.importance}
+        onSearchChange={handleSearchChange}
         onImportanceChange={(importance) =>
           setParam("importance", toImportanceParam(importance))
         }
