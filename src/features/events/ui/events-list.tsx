@@ -9,7 +9,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useMemo } from "react";
 
-import { groupByDay, toDayKey } from "~/features/events/lib/calendar";
+import { groupByDay } from "~/features/events/lib/calendar";
 import { importanceLabel } from "~/features/events/lib/importance";
 import { type CalendarEvent } from "~/features/events/lib/types";
 import { dayjs } from "~/shared/lib/dayjs";
