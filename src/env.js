@@ -7,8 +7,8 @@ const requiredInProduction =
 export const env = createEnv({
   server: {
     AUTH_SECRET: requiredInProduction,
-    AUTH_GOOGLE_ID: requiredInProduction,
-    AUTH_GOOGLE_SECRET: requiredInProduction,
+    AUTH_GOOGLE_ID: z.string().optional(),
+    AUTH_GOOGLE_SECRET: z.string().optional(),
     DATABASE_URL: z.string().url(),
     NODE_ENV: z
       .enum(["development", "test", "production"])
