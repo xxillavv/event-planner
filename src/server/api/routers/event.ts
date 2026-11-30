@@ -35,7 +35,7 @@ const handleStaleWrite = async (
   throw exists
     ? new TRPCError({
         code: "CONFLICT",
-        message: "Подію змінено в іншій вкладці. Оновіть сторінку",
+        message: "Цю подію вже змінили в іншій вкладці або на іншому пристрої",
       })
     : new TRPCError({ code: "NOT_FOUND", message: "Подію не знайдено" });
 };
