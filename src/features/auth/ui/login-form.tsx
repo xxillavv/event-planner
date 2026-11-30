@@ -18,13 +18,13 @@ const formErrorMessages: Record<
   UNKNOWN: "Не вдалося увійти. Спробуйте ще раз",
 };
 
-export function LoginForm() {
+export function LoginForm({ initialError }: { initialError?: string | null }) {
   const [values, setValues] = useState<SignInInput>({
     email: "",
     password: "",
   });
   const [fieldErrors, setFieldErrors] = useState<FieldErrors<SignInInput>>({});
-  const [formError, setFormError] = useState<string | null>(null);
+  const [formError, setFormError] = useState(initialError ?? null);
   const [isPending, startTransition] = useTransition();
 
   const handleChange =
