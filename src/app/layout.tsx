@@ -1,9 +1,8 @@
-import "~/styles/globals.css";
-
+import InitColorSchemeScript from "@mui/material/InitColorSchemeScript";
 import { type Metadata } from "next";
 import { Geist } from "next/font/google";
 
-import { TRPCReactProvider } from "~/trpc/react";
+import { Providers } from "~/shared/providers";
 
 export const metadata: Metadata = {
   title: "Event Planner",
@@ -12,16 +11,18 @@ export const metadata: Metadata = {
 };
 
 const geist = Geist({
-  subsets: ["latin"],
+  subsets: ["latin", "cyrillic"],
+  variable: "--font-geist",
 });
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="uk">
-      <body className={geist.className}>
-        <TRPCReactProvider>{children}</TRPCReactProvider>
+    <html lang="uk" className={geist.variable} suppressHydrationWarning>
+      <body>
+        <InitColorSchemeScript attribute="class" />
+        <Providers>{children}</Providers>
       </body>
     </html>
   );
