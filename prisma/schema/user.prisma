@@ -6,6 +6,5 @@ model User {
   image         String?
   password      String?
   accounts      Account[]
-  sessions      Session[]
   events        Event[]
 }
