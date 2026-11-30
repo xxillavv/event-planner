@@ -1,29 +1,140 @@
-# Create T3 App
+# Event Planner
 
-This is a [T3 Stack](https://create.t3.gg/) project bootstrapped with `create-t3-app`.
+Веб-застосунок для планування подій. Користувач веде власний календар: додає, редагує та видаляє події, переглядає їх у календарі або списком, фільтрує за важливістю й шукає за ключовими словами. Кожен бачить лише свої записи.
 
-## What's next? How do I make an app with this?
+## Можливості
 
-We try to keep this project as simple as possible, so you can start with just the scaffolding we set up for you, and add additional things later when they become necessary.
+- **Реєстрація та вхід** через email і пароль або Google OAuth. Сесії на JWT.
+- **Події:** назва, дата й час, опис і важливість («Звичайна», «Важлива», «Критична»).
+- **Створення:** клік по дню в календарі або кнопка «Нова подія».
+- **Редагування:** клік по події. Якщо подію тим часом змінили в іншій вкладці, застосунок показує конфлікт і пропонує завантажити актуальну версію.
+- **Видалення** з діалогом підтвердження, з форми редагування або зі списку.
+- **Календар на місяць** (тиждень з понеділка) і **список**, згрупований за днями.
+- **Фільтр за важливістю** (кілька значень одночасно) і **пошук** у назві та описі за весь час.
+- Місяць, вигляд і фільтри зберігаються в адресі сторінки, тож оновлення й посилання їх не скидають.
+- Світла, темна або системна тема. Інтерфейс адаптований під телефон.
 
-If you are not familiar with the different technologies used in this project, please refer to the respective docs. If you still are in the wind, please join our [Discord](https://t3.gg/discord) and ask for help.
+## Стек
 
-- [Next.js](https://nextjs.org)
-- [NextAuth.js](https://next-auth.js.org)
-- [Prisma](https://prisma.io)
-- [Drizzle](https://orm.drizzle.team)
-- [Tailwind CSS](https://tailwindcss.com)
-- [tRPC](https://trpc.io)
+| Що | Чим |
+|---|---|
+| Фреймворк | Next.js 15 (App Router), TypeScript |
+| UI | MUI 9, MUI X Date Pickers, dayjs |
+| API | tRPC 11 + TanStack Query, superjson |
+| База даних | PostgreSQL, Prisma 7 (драйвер-адаптер `pg`) |
+| Авторизація | Auth.js (NextAuth v5): Google і email/пароль (bcrypt), JWT |
+| Валідація | Zod, спільні схеми для клієнта й сервера |
+| Пакетний менеджер | pnpm |
 
-## Learn More
+## Запуск локально
 
-To learn more about the [T3 Stack](https://create.t3.gg/), take a look at the following resources:
+### Вимоги
 
-- [Documentation](https://create.t3.gg/)
-- [Learn the T3 Stack](https://create.t3.gg/en/faq#what-learning-resources-are-currently-available) — Check out these awesome tutorials
+- Node.js 20+
+- pnpm (`corepack enable` підтягне версію з `package.json`)
+- Docker для локального PostgreSQL або будь-який інший PostgreSQL
 
-You can check out the [create-t3-app GitHub repository](https://github.com/t3-oss/create-t3-app) — your feedback and contributions are welcome!
+### Кроки
 
-## How do I deploy this?
+1. Встановити залежності. Prisma Client згенерується автоматично.
 
-Follow our deployment guides for [Vercel](https://create.t3.gg/en/deployment/vercel), [Netlify](https://create.t3.gg/en/deployment/netlify) and [Docker](https://create.t3.gg/en/deployment/docker) for more information.
+   ```bash
+   pnpm install
+   ```
+
+2. Створити `.env` із шаблону і заповнити змінні (див. нижче).
+
+   ```bash
+   cp .env.example .env
+   ```
+
+3. Підняти PostgreSQL у Docker. Скрипт бере логін, пароль і назву бази з `DATABASE_URL`.
+
+   ```bash
+   ./start-database.sh
+   ```
+
+   На Windows скрипт запускається з WSL (деталі в коментарі на початку скрипта). Також можна вказати в `DATABASE_URL` будь-яку іншу базу PostgreSQL.
+
+4. Застосувати міграції.
+
+   ```bash
+   pnpm db:migrate
+   ```
+
+5. Запустити застосунок і відкрити http://localhost:3000.
+
+   ```bash
+   pnpm dev
+   ```
+
+### Змінні середовища
+
+| Змінна | Опис |
+|---|---|
+| `DATABASE_URL` | Рядок підключення до PostgreSQL |
+| `AUTH_SECRET` | Ключ для підпису JWT. Згенерувати: `npx auth secret` |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | OAuth-клієнт Google. У режимі розробки необов'язкові: без них працює вхід через email і пароль |
+
+### Google OAuth
+
+1. У [Google Cloud Console](https://console.cloud.google.com) створити OAuth-клієнт типу **Web application**.
+2. В **Authorized redirect URIs** додати `http://localhost:3000/api/auth/callback/google`.
+3. Записати Client ID і Client Secret у `AUTH_GOOGLE_ID` і `AUTH_GOOGLE_SECRET`.
+
+Поки застосунок у Google у статусі **Testing**, увійти можуть лише адреси зі списку **Audience → Test users**.
+
+## Скрипти
+
+| Команда | Що робить |
+|---|---|
+| `pnpm dev` | Dev-сервер |
+| `pnpm build` / `pnpm start` | Продакшен-збірка і запуск |
+| `pnpm check` | ESLint і перевірка типів |
+| `pnpm db:migrate` | Застосувати міграції (`prisma migrate deploy`) |
+| `pnpm db:generate` | Створити нову міграцію після зміни схеми (`prisma migrate dev`) |
+| `pnpm db:studio` | Prisma Studio |
+| `pnpm format:write` | Prettier |
+
+## Структура
+
+```
+prisma/
+  schema/          схема, розбита за доменами: user, auth, event
+  migrations/
+src/
+  app/             маршрути: (auth) вхід і реєстрація, (app) застосунок, api
+  features/
+    auth/          форми входу й реєстрації, меню користувача
+    events/        календар, список, форма, фільтри, пошук
+  shared/          тема, провайдери, загальні компоненти й хуки
+  server/
+    api/           tRPC: контекст, процедури, роутер подій
+    auth/          конфіг Auth.js, робота з паролями
+    actions/       server actions входу та реєстрації
+  lib/schemas/     Zod-схеми, спільні для клієнта й сервера
+  trpc/            клієнт tRPC для React
+  middleware.ts    редиректи для незалогінених і залогінених
+```
+
+Залежності йдуть в один бік: `app` складає сторінки з `features` і `shared`, фічі використовують `shared`, але не імпортують одна одну, а `shared` нічого не знає про фічі.
+
+## Ключові рішення
+
+- **Доступ лише до своїх даних.** Усі процедури подій проходять через `protectedProcedure`, а `userId` береться із сесії на сервері й додається до кожного запиту до БД. Клієнт `userId` не передає взагалі, тому чужу подію не можна ні прочитати, ні змінити: сервер відповідає `404`.
+- **Конфлікти між вкладками.** У кожної події є поле `version`. Оновлення й видалення виконуються з умовою `WHERE id AND userId AND version` в одному запиті, без окремої перевірки перед записом. Застаріла версія дає `409 CONFLICT`, і інтерфейс пропонує завантажити актуальні дані.
+- **Помилки.** Помилки Prisma перетворюються на типізовані коди tRPC (`NOT_FOUND`, `CONFLICT`), помилки валідації повертаються по полях. Інтерфейс показує повідомлення сервера, а не вгадує їх за HTTP-статусом. Внутрішні помилки логуються на сервері, а користувач бачить загальний текст.
+- **Безпека входу.** Відповідь на неправильний пароль і неіснуючий email однакова і за текстом, і за часом: пароль перевіряється з фіктивним bcrypt-хешем навіть тоді, коли користувача немає. Тому за відповіддю не можна дізнатися, чи зареєстрований email.
+- **Без автоматичного зв'язування акаунтів.** Вхід через Google не прив'язується до акаунта з паролем з тим самим email: реєстрація не перевіряє email, і така прив'язка дала б змогу захопити чужий акаунт. Замість цього застосунок пояснює, як увійти.
+- **Часові пояси.** Дати зберігаються в UTC, а групуються за днями й підсвічують «сьогодні» в браузері, у часовому поясі користувача. Тому події не завантажуються заздалегідь на сервері: інакше подія о 23:30 UTC потрапила б на сервері й у браузері в різні дні.
+- **Стан в адресі.** Місяць, вигляд і фільтри живуть у параметрах URL (`?month=2026-12&view=list&importance=CRITICAL&q=…`). Пошук оновлює адресу через `replaceState`, щоб кнопка «Назад» не проходила по кожній літері.
+- **Пошук.** Шукає підрядок у назві й описі без урахування регістру, за весь час. Символи `%`, `_` і `\` екрануються, тому шукаються буквально.
+- **Минулі дати дозволені.** Так можна записати подію, що вже відбулася, і без перешкод редагувати старі події.
+
+## Що можна покращити
+
+- Додати автотести: юніт-тести для `features/events/lib` і e2e для основних сценаріїв.
+- Повнотекстовий пошук PostgreSQL із підтримкою української морфології.
+- Перевіряти, що користувач із JWT ще існує в БД, якщо з'явиться видалення акаунтів.
+- Перейти з `@trpc/react-query` на рекомендований `@trpc/tanstack-react-query`.
+- Деплой: Vercel і керований PostgreSQL.
