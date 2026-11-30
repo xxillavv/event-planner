@@ -35,6 +35,11 @@ export const getGridRange = (month: Dayjs) => {
   };
 };
 
+export const getMonthRange = (month: Dayjs) => ({
+  from: month.startOf("month").toDate(),
+  to: month.startOf("month").add(1, "month").toDate(),
+});
+
 const DEFAULT_EVENT_HOUR = 9;
 
 export const defaultEventDate = (day: Dayjs, now: Dayjs = dayjs()) =>
