@@ -7,28 +7,6 @@ datasource db {
   provider = "postgresql"
 }
 
-enum Importance {
-  NORMAL
-  IMPORTANT
-  CRITICAL
-}
-
-model Event {
-  id          String     @id @default(cuid())
-  title       String
-  description String     @default("")
-  date        DateTime
-  importance  Importance @default(NORMAL)
-  version     Int        @default(0)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
-
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, date])
-}
-
 model Account {
   id                       String  @id @default(cuid())
   userId                   String
