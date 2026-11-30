@@ -23,6 +23,7 @@ import {
   importanceLabel,
   importanceOptions,
 } from "~/features/events/lib/importance";
+import { type EventFormFeedback } from "~/features/events/lib/mutation-feedback";
 import { eventInputSchema, type EventInput } from "~/lib/schemas/event";
 import { firstFieldErrors, type FieldErrors } from "~/shared/lib/field-errors";
 import { type Dayjs } from "~/shared/lib/dayjs";
@@ -37,12 +38,6 @@ export type EventFormValues = {
 };
 
 export type EventFormInput = z.output<typeof eventInputSchema>;
-
-export type EventFormFeedback = {
-  fieldErrors?: FieldErrors<EventInput>;
-  formError?: string;
-  action?: { label: string; onClick: () => void };
-};
 
 type EventFormDialogProps = {
   open: boolean;

@@ -1,6 +1,7 @@
 "use client";
 
 import Box from "@mui/material/Box";
+import ButtonBase from "@mui/material/ButtonBase";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 
@@ -24,6 +25,7 @@ type MonthCalendarProps = {
   month: Dayjs;
   eventsByDay: Map<string, CalendarEvent[]>;
   today: string | null;
+  onSelectDay: (day: Dayjs) => void;
 };
 
 const visibleEvents = (events: CalendarEvent[]) =>
@@ -33,6 +35,7 @@ export function MonthCalendar({
   month,
   eventsByDay,
   today,
+  onSelectDay,
 }: MonthCalendarProps) {
   const weeks = getMonthGrid(month);
 
@@ -88,7 +91,7 @@ export function MonthCalendar({
             return (
               <Box
                 key={key}
-                aria-label={day.format("D MMMM YYYY")}
+                onClick={() => onSelectDay(day)}
                 sx={{
                   minHeight: { xs: 56, sm: 112 },
                   p: 0.5,
@@ -97,18 +100,18 @@ export function MonthCalendar({
                   borderLeft: index === 0 ? 0 : 1,
                   borderColor: "divider",
                   bgcolor: inMonth ? "transparent" : "action.hover",
+                  cursor: "pointer",
+                  "&:hover": { bgcolor: "action.selected" },
                 }}
               >
-                <Typography
-                  variant="caption"
-                  component="div"
+                <ButtonBase
+                  aria-label={`Додати подію на ${day.format("D MMMM")}`}
                   sx={{
                     width: 24,
                     height: 24,
                     mb: 0.5,
-                    display: "grid",
-                    placeItems: "center",
                     borderRadius: "50%",
+                    typography: "caption",
                     fontWeight: isToday ? 600 : 400,
                     color: isToday
                       ? "primary.contrastText"
@@ -116,10 +119,14 @@ export function MonthCalendar({
                         ? "text.primary"
                         : "text.disabled",
                     bgcolor: isToday ? "primary.main" : "transparent",
+                    "&.Mui-focusVisible": {
+                      outline: 2,
+                      outlineColor: "primary.main",
+                    },
                   }}
                 >
                   {day.date()}
-                </Typography>
+                </ButtonBase>
                 <Stack
                   direction="row"
                   useFlexGap
