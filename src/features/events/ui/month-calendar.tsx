@@ -1,0 +1,146 @@
+"use client";
+
+import Box from "@mui/material/Box";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
+
+import { getMonthGrid, toDayKey } from "~/features/events/lib/calendar";
+import { EventChip } from "~/features/events/ui/event-chip";
+import { type Dayjs } from "~/shared/lib/dayjs";
+import { type Importance } from "../../../../generated/prisma/enums";
+
+const MAX_VISIBLE = 3;
+
+export type CalendarEvent = {
+  id: string;
+  title: string;
+  date: Date;
+  importance: Importance;
+};
+
+type MonthCalendarProps = {
+  month: Dayjs;
+  eventsByDay: Map<string, CalendarEvent[]>;
+  today: string | null;
+};
+
+const visibleEvents = (events: CalendarEvent[]) =>
+  events.length > MAX_VISIBLE ? events.slice(0, MAX_VISIBLE - 1) : events;
+
+export function MonthCalendar({
+  month,
+  eventsByDay,
+  today,
+}: MonthCalendarProps) {
+  const weeks = getMonthGrid(month);
+
+  return (
+    <Box
+      sx={{
+        border: 1,
+        borderColor: "divider",
+        borderRadius: 2,
+        overflow: "hidden",
+        bgcolor: "background.paper",
+      }}
+    >
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
+          bgcolor: "action.hover",
+        }}
+      >
+        {weeks[0]?.map((day) => (
+          <Typography
+            key={day.day()}
+            variant="caption"
+            sx={{
+              py: 1,
+              textAlign: "center",
+              color: "text.secondary",
+              textTransform: "uppercase",
+              fontWeight: 500,
+            }}
+          >
+            {day.format("dd")}
+          </Typography>
+        ))}
+      </Box>
+      {weeks.map((week) => (
+        <Box
+          key={toDayKey(week[0]!)}
+          sx={{
+            display: "grid",
+            gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
+          }}
+        >
+          {week.map((day, index) => {
+            const key = toDayKey(day);
+            const events = eventsByDay.get(key) ?? [];
+            const shown = visibleEvents(events);
+            const hidden = events.length - shown.length;
+            const isToday = key === today;
+            const inMonth = day.month() === month.month();
+
+            return (
+              <Box
+                key={key}
+                aria-label={day.format("D MMMM YYYY")}
+                sx={{
+                  minHeight: 112,
+                  p: 0.5,
+                  minWidth: 0,
+                  borderTop: 1,
+                  borderLeft: index === 0 ? 0 : 1,
+                  borderColor: "divider",
+                  bgcolor: inMonth ? "transparent" : "action.hover",
+                }}
+              >
+                <Typography
+                  variant="caption"
+                  component="div"
+                  sx={{
+                    width: 24,
+                    height: 24,
+                    mb: 0.5,
+                    display: "grid",
+                    placeItems: "center",
+                    borderRadius: "50%",
+                    fontWeight: isToday ? 600 : 400,
+                    color: isToday
+                      ? "primary.contrastText"
+                      : inMonth
+                        ? "text.primary"
+                        : "text.disabled",
+                    bgcolor: isToday ? "primary.main" : "transparent",
+                  }}
+                >
+                  {day.date()}
+                </Typography>
+                <Stack spacing={0.5}>
+                  {shown.map((event) => (
+                    <EventChip
+                      key={event.id}
+                      title={event.title}
+                      date={event.date}
+                      importance={event.importance}
+                    />
+                  ))}
+                  {hidden > 0 && (
+                    <Typography
+                      variant="caption"
+                      sx={{ px: 0.75, color: "text.secondary" }}
+                    >
+                      ще {hidden}
+                    </Typography>
+                  )}
+                </Stack>
+              </Box>
+            );
+          })}
+        </Box>
+      ))}
+    </Box>
+  );
+}
