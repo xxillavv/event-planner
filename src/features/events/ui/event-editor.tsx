@@ -55,6 +55,7 @@ export function EventEditor({
   const utils = api.useUtils();
   const create = api.event.create.useMutation();
   const update = api.event.update.useMutation();
+  const remove = api.event.delete.useMutation();
 
   const reloadLatest = async (id: string) => {
     try {
@@ -101,6 +102,18 @@ export function EventEditor({
     onFinish(state.mode === "create" ? "Подію створено" : "Зміни збережено");
   };
 
+  const handleDelete = async (
+    event: CalendarEvent,
+  ): Promise<EventFormFeedback | void> => {
+    try {
+      await remove.mutateAsync({ id: event.id, version: event.version });
+    } catch (error) {
+      return toFormFeedback(error);
+    }
+    void utils.event.list.invalidate();
+    onFinish("Подію видалено");
+  };
+
   return (
     <EventFormDialog
       open
@@ -108,6 +121,9 @@ export function EventEditor({
       initialValues={initialValuesFor(state)}
       onClose={onClose}
       onSubmit={handleSubmit}
+      onDelete={
+        state.mode === "edit" ? () => handleDelete(state.event) : undefined
+      }
     />
   );
 }

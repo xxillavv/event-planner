@@ -1,5 +1,6 @@
 "use client";
 
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -28,6 +29,7 @@ import { eventInputSchema, type EventInput } from "~/lib/schemas/event";
 import { firstFieldErrors, type FieldErrors } from "~/shared/lib/field-errors";
 import { type Dayjs } from "~/shared/lib/dayjs";
 import { importanceColor } from "~/shared/theme";
+import { ConfirmDialog } from "~/shared/ui/confirm-dialog";
 import { type Importance } from "../../../../generated/prisma/enums";
 
 export type EventFormValues = {
@@ -45,6 +47,7 @@ type EventFormDialogProps = {
   initialValues: EventFormValues;
   onClose: () => void;
   onSubmit: (input: EventFormInput) => Promise<EventFormFeedback | void>;
+  onDelete?: () => Promise<EventFormFeedback | void>;
 };
 
 export function EventFormDialog({
@@ -53,6 +56,7 @@ export function EventFormDialog({
   initialValues,
   onClose,
   onSubmit,
+  onDelete,
 }: EventFormDialogProps) {
   const theme = useTheme();
   const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
@@ -60,6 +64,9 @@ export function EventFormDialog({
   const [fieldErrors, setFieldErrors] = useState<FieldErrors<EventInput>>({});
   const [feedback, setFeedback] = useState<EventFormFeedback | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [isDeleting, startDeleting] = useTransition();
+  const isBusy = isPending || isDeleting;
 
   const setField = <K extends keyof EventFormValues>(
     field: K,
@@ -70,7 +77,23 @@ export function EventFormDialog({
   };
 
   const handleClose = () => {
-    if (!isPending) onClose();
+    if (!isBusy) onClose();
+  };
+
+  const applyFeedback = (result: EventFormFeedback | void) => {
+    if (!result) return;
+    if (result.fieldErrors) setFieldErrors(result.fieldErrors);
+    if (result.formError) setFeedback(result);
+  };
+
+  const handleDelete = () => {
+    if (!onDelete) return;
+    setFeedback(null);
+    startDeleting(async () => {
+      const result = await onDelete();
+      setConfirmOpen(false);
+      applyFeedback(result);
+    });
   };
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -87,10 +110,7 @@ export function EventFormDialog({
     }
 
     startTransition(async () => {
-      const result = await onSubmit(parsed.data);
-      if (!result) return;
-      if (result.fieldErrors) setFieldErrors(result.fieldErrors);
-      if (result.formError) setFeedback(result);
+      applyFeedback(await onSubmit(parsed.data));
     });
   };
 
@@ -196,14 +216,41 @@ export function EventFormDialog({
           </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={handleClose} disabled={isPending}>
+          {onDelete && (
+            <Button
+              color="error"
+              startIcon={<DeleteOutlineIcon />}
+              onClick={() => setConfirmOpen(true)}
+              disabled={isBusy}
+              sx={{ mr: "auto" }}
+            >
+              Видалити
+            </Button>
+          )}
+          <Button onClick={handleClose} disabled={isBusy}>
             Скасувати
           </Button>
-          <Button type="submit" variant="contained" loading={isPending}>
+          <Button
+            type="submit"
+            variant="contained"
+            loading={isPending}
+            disabled={isDeleting}
+          >
             {mode === "create" ? "Створити" : "Зберегти"}
           </Button>
         </DialogActions>
       </Box>
+      {onDelete && (
+        <ConfirmDialog
+          open={confirmOpen}
+          title="Видалити подію?"
+          description={`Подію «${initialValues.title}» буде видалено. Цю дію не можна скасувати.`}
+          confirmLabel="Видалити"
+          loading={isDeleting}
+          onConfirm={handleDelete}
+          onCancel={() => setConfirmOpen(false)}
+        />
+      )}
     </Dialog>
   );
 }
