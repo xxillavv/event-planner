@@ -34,6 +34,7 @@ import {
   type EditorState,
 } from "~/features/events/ui/event-editor";
 import { DeleteEventDialog } from "~/features/events/ui/delete-event-dialog";
+import { EventsEmptyState } from "~/features/events/ui/events-empty-state";
 import { EventsFilters } from "~/features/events/ui/events-filters";
 import { EventsList } from "~/features/events/ui/events-list";
 import { EventsToolbar } from "~/features/events/ui/events-toolbar";
@@ -77,11 +78,13 @@ export function EventsView() {
     [events, month],
   );
 
-  const setParam = useCallback(
-    (key: string, value: string | null, { replace = false } = {}) => {
+  const setParams = useCallback(
+    (updates: Record<string, string | null>, { replace = false } = {}) => {
       const params = new URLSearchParams(searchParams);
-      if (value === null) params.delete(key);
-      else params.set(key, value);
+      for (const [key, value] of Object.entries(updates)) {
+        if (value === null) params.delete(key);
+        else params.set(key, value);
+      }
       const query = params.toString();
       const url = query ? `?${query}` : "?";
       if (replace) window.history.replaceState(null, "", url);
@@ -91,15 +94,18 @@ export function EventsView() {
   );
 
   const handleSearchChange = useCallback(
-    (search: string) => setParam("q", toSearchParam(search), { replace: true }),
-    [setParam],
+    (search: string) =>
+      setParams({ q: toSearchParam(search) }, { replace: true }),
+    [setParams],
   );
 
   const handleMonthChange = (next: Dayjs) =>
-    setParam("month", toMonthParam(next));
+    setParams({ month: toMonthParam(next) });
 
   const handleViewChange = (next: EventsViewMode) =>
-    setParam("view", next === DEFAULT_VIEW ? null : next);
+    setParams({ view: next === DEFAULT_VIEW ? null : next });
+
+  const handleResetFilters = () => setParams({ q: null, importance: null });
 
   const defaultCreateDay = (target: Dayjs) =>
     target.isSame(dayjs(), "month") ? dayjs() : target.startOf("month");
@@ -109,6 +115,17 @@ export function EventsView() {
     setDeleting(null);
     setNotice(message);
   };
+
+  const emptyState = (
+    <EventsEmptyState
+      month={month}
+      filters={filters}
+      onCreate={() =>
+        setEditor({ mode: "create", day: defaultCreateDay(month) })
+      }
+      onReset={handleResetFilters}
+    />
+  );
 
   return (
     <>
@@ -125,8 +142,9 @@ export function EventsView() {
         importance={filters.importance}
         onSearchChange={handleSearchChange}
         onImportanceChange={(importance) =>
-          setParam("importance", toImportanceParam(importance))
+          setParams({ importance: toImportanceParam(importance) })
         }
+        onReset={handleResetFilters}
       />
       <Box sx={{ height: 4, mb: 1 }}>{isFetching && <LinearProgress />}</Box>
       {error && (
@@ -146,13 +164,12 @@ export function EventsView() {
             </Typography>
           )}
           <EventsList
-            month={month}
             events={events}
             loading={isPending}
             today={today}
             onSelectEvent={(event) => setEditor({ mode: "edit", event })}
             onDeleteEvent={setDeleting}
-            onCreate={() => setEditor({ mode: "create", day: dayjs() })}
+            empty={emptyState}
           />
         </>
       ) : view === "calendar" ? (
@@ -165,15 +182,12 @@ export function EventsView() {
         />
       ) : (
         <EventsList
-          month={month}
           events={monthEvents}
           loading={isPending}
           today={today}
           onSelectEvent={(event) => setEditor({ mode: "edit", event })}
           onDeleteEvent={setDeleting}
-          onCreate={() =>
-            setEditor({ mode: "create", day: defaultCreateDay(month) })
-          }
+          empty={emptyState}
         />
       )}
       {editor && (

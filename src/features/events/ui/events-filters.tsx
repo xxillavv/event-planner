@@ -1,6 +1,8 @@
 "use client";
 
+import FilterAltOffIcon from "@mui/icons-material/FilterAltOff";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import Stack from "@mui/material/Stack";
 
@@ -8,6 +10,7 @@ import {
   importanceLabel,
   importanceOptions,
 } from "~/features/events/lib/importance";
+import { hasActiveFilters } from "~/features/events/lib/filters";
 import { SearchField } from "~/features/events/ui/search-field";
 import { importanceColor } from "~/shared/theme";
 import { type Importance } from "../../../../generated/prisma/enums";
@@ -17,6 +20,7 @@ type EventsFiltersProps = {
   importance: Importance[];
   onSearchChange: (search: string) => void;
   onImportanceChange: (importance: Importance[]) => void;
+  onReset: () => void;
 };
 
 export function EventsFilters({
@@ -24,7 +28,9 @@ export function EventsFilters({
   importance,
   onSearchChange,
   onImportanceChange,
+  onReset,
 }: EventsFiltersProps) {
+  const active = hasActiveFilters({ search, importance });
   const toggle = (option: Importance) =>
     onImportanceChange(
       importance.includes(option)
@@ -75,6 +81,16 @@ export function EventsFilters({
           );
         })}
       </Stack>
+      {active && (
+        <Button
+          size="small"
+          startIcon={<FilterAltOffIcon />}
+          onClick={onReset}
+          sx={{ alignSelf: { xs: "flex-start", md: "center" } }}
+        >
+          Скинути фільтри
+        </Button>
+      )}
     </Stack>
   );
 }

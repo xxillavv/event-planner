@@ -1,10 +1,7 @@
 "use client";
 
-import AddIcon from "@mui/icons-material/Add";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
-import EventBusyIcon from "@mui/icons-material/EventBusy";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import IconButton from "@mui/material/IconButton";
 import List from "@mui/material/List";
@@ -19,17 +16,16 @@ import { useMemo } from "react";
 import { groupByDay } from "~/features/events/lib/calendar";
 import { importanceLabel } from "~/features/events/lib/importance";
 import { type CalendarEvent } from "~/features/events/lib/types";
-import { dayjs, type Dayjs } from "~/shared/lib/dayjs";
+import { dayjs } from "~/shared/lib/dayjs";
 import { importanceColor } from "~/shared/theme";
 
 type EventsListProps = {
-  month: Dayjs;
   events: CalendarEvent[];
   loading: boolean;
   today: string | null;
   onSelectEvent: (event: CalendarEvent) => void;
   onDeleteEvent: (event: CalendarEvent) => void;
-  onCreate: () => void;
+  empty: React.ReactNode;
 };
 
 const formatDayHeading = (key: string) => {
@@ -65,42 +61,18 @@ function ListSkeleton() {
   );
 }
 
-function EmptyList({
-  month,
-  onCreate,
-}: {
-  month: Dayjs;
-  onCreate: () => void;
-}) {
-  return (
-    <Paper variant="outlined" sx={{ p: { xs: 4, sm: 6 }, textAlign: "center" }}>
-      <EventBusyIcon sx={{ fontSize: 48, color: "text.disabled", mb: 1 }} />
-      <Typography variant="h6" component="p">
-        На {month.format("MMMM YYYY")} подій немає
-      </Typography>
-      <Typography variant="body2" sx={{ color: "text.secondary", mb: 3 }}>
-        Додайте першу подію, щоб вона з’явилась у списку
-      </Typography>
-      <Button variant="contained" startIcon={<AddIcon />} onClick={onCreate}>
-        Створити подію
-      </Button>
-    </Paper>
-  );
-}
-
 export function EventsList({
-  month,
   events,
   loading,
   today,
   onSelectEvent,
   onDeleteEvent,
-  onCreate,
+  empty,
 }: EventsListProps) {
   const days = useMemo(() => [...groupByDay(events)], [events]);
 
   if (loading) return <ListSkeleton />;
-  if (days.length === 0) return <EmptyList month={month} onCreate={onCreate} />;
+  if (days.length === 0) return empty;
 
   return (
     <Stack spacing={3}>
