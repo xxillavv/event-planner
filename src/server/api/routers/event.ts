@@ -1,0 +1,102 @@
+import { TRPCError } from "@trpc/server";
+
+import {
+  deleteEventSchema,
+  eventInputSchema,
+  listEventsSchema,
+  updateEventSchema,
+} from "~/lib/schemas/event";
+import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
+import { type db } from "~/server/db";
+import { isPrismaError, PRISMA_ERROR } from "~/server/prisma-errors";
+
+const eventSelect = {
+  id: true,
+  title: true,
+  description: true,
+  date: true,
+  importance: true,
+  version: true,
+} as const;
+
+const handleStaleWrite = async (
+  error: unknown,
+  database: typeof db,
+  where: { id: string; userId: string },
+): Promise<never> => {
+  if (!isPrismaError(error, PRISMA_ERROR.RECORD_NOT_FOUND)) throw error;
+
+  const exists = await database.event.findFirst({
+    where,
+    select: { id: true },
+  });
+
+  throw exists
+    ? new TRPCError({
+        code: "CONFLICT",
+        message: "Подію змінено в іншій вкладці. Оновіть сторінку",
+      })
+    : new TRPCError({ code: "NOT_FOUND", message: "Подію не знайдено" });
+};
+
+export const eventRouter = createTRPCRouter({
+  list: protectedProcedure.input(listEventsSchema).query(({ ctx, input }) => {
+    const { from, to, importance, search } = input;
+
+    return ctx.db.event.findMany({
+      where: {
+        userId: ctx.session.user.id,
+        date: { gte: from, lt: to },
+        importance: importance?.length ? { in: importance } : undefined,
+        OR: search
+          ? [
+              { title: { contains: search, mode: "insensitive" } },
+              { description: { contains: search, mode: "insensitive" } },
+            ]
+          : undefined,
+      },
+      orderBy: { date: "asc" },
+      select: eventSelect,
+    });
+  }),
+
+  create: protectedProcedure
+    .input(eventInputSchema)
+    .mutation(({ ctx, input }) =>
+      ctx.db.event.create({
+        data: { ...input, userId: ctx.session.user.id },
+        select: eventSelect,
+      }),
+    ),
+
+  update: protectedProcedure
+    .input(updateEventSchema)
+    .mutation(async ({ ctx, input }) => {
+      const { id, version, ...data } = input;
+      const userId = ctx.session.user.id;
+
+      try {
+        return await ctx.db.event.update({
+          where: { id, userId, version },
+          data: { ...data, version: { increment: 1 } },
+          select: eventSelect,
+        });
+      } catch (error) {
+        return handleStaleWrite(error, ctx.db, { id, userId });
+      }
+    }),
+
+  delete: protectedProcedure
+    .input(deleteEventSchema)
+    .mutation(async ({ ctx, input }) => {
+      const { id, version } = input;
+      const userId = ctx.session.user.id;
+
+      try {
+        await ctx.db.event.delete({ where: { id, userId, version } });
+        return { id };
+      } catch (error) {
+        return handleStaleWrite(error, ctx.db, { id, userId });
+      }
+    }),
+});
