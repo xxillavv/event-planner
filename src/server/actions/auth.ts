@@ -57,7 +57,6 @@ export async function logout() {
 }
 
 export type RegisterResult =
-  | { ok: true }
   | {
       ok: false;
       error: "VALIDATION";
@@ -89,5 +88,13 @@ export async function register(input: unknown): Promise<RegisterResult> {
     return { ok: false, error: "UNKNOWN" };
   }
 
-  return { ok: true };
+  try {
+    await signIn("credentials", { email, password, redirect: false });
+  } catch (error) {
+    if (!(error instanceof AuthError)) throw error;
+    console.error("sign in after register failed", error);
+    redirect("/login");
+  }
+
+  redirect("/");
 }
