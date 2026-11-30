@@ -20,6 +20,8 @@ const eventSelect = {
   version: true,
 } as const;
 
+const escapeLike = (value: string) => value.replace(/[\\%_]/g, "\\$&");
+
 const handleStaleWrite = async (
   error: unknown,
   database: typeof db,
@@ -59,16 +61,17 @@ export const eventRouter = createTRPCRouter({
 
   list: protectedProcedure.input(listEventsSchema).query(({ ctx, input }) => {
     const { from, to, importance, search } = input;
+    const pattern = search ? escapeLike(search) : undefined;
 
     return ctx.db.event.findMany({
       where: {
         userId: ctx.session.user.id,
         date: { gte: from, lt: to },
         importance: importance?.length ? { in: importance } : undefined,
-        OR: search
+        OR: pattern
           ? [
-              { title: { contains: search, mode: "insensitive" } },
-              { description: { contains: search, mode: "insensitive" } },
+              { title: { contains: pattern, mode: "insensitive" } },
+              { description: { contains: pattern, mode: "insensitive" } },
             ]
           : undefined,
       },
