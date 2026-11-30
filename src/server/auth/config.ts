@@ -54,6 +54,7 @@ export const authConfig = {
     }),
   ],
   adapter: PrismaAdapter(db),
+  trustHost: true,
   session: { strategy: "jwt" },
   pages: { signIn: "/login", error: "/login" },
   callbacks: {
