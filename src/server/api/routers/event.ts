@@ -1,4 +1,4 @@
-import { listEventsSchema } from "~/lib/schemas/event";
+import { eventInputSchema, listEventsSchema } from "~/lib/schemas/event";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
 
 const eventSelect = {
@@ -30,4 +30,13 @@ export const eventRouter = createTRPCRouter({
       select: eventSelect,
     });
   }),
+
+  create: protectedProcedure
+    .input(eventInputSchema)
+    .mutation(({ ctx, input }) =>
+      ctx.db.event.create({
+        data: { ...input, userId: ctx.session.user.id },
+        select: eventSelect,
+      }),
+    ),
 });
