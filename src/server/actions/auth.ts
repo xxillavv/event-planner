@@ -1,12 +1,62 @@
 "use server";
 
-import { signUpSchema, type SignUpInput } from "~/lib/schemas/auth";
+import { AuthError, CredentialsSignin } from "next-auth";
+import { redirect } from "next/navigation";
+
+import {
+  signInSchema,
+  signUpSchema,
+  type SignInInput,
+  type SignUpInput,
+} from "~/lib/schemas/auth";
+import { signIn, signOut } from "~/server/auth";
 import { hashPassword } from "~/server/auth/password";
 import { db } from "~/server/db";
 import { isPrismaError, PRISMA_ERROR } from "~/server/prisma-errors";
 
+export type LoginResult =
+  | {
+      ok: false;
+      error: "VALIDATION";
+      fieldErrors: Partial<Record<keyof SignInInput, string[]>>;
+    }
+  | { ok: false; error: "INVALID_CREDENTIALS" | "UNKNOWN" };
+
+export async function login(input: unknown): Promise<LoginResult> {
+  const parsed = signInSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: "VALIDATION",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  try {
+    await signIn("credentials", { ...parsed.data, redirect: false });
+  } catch (error) {
+    if (error instanceof CredentialsSignin) {
+      return { ok: false, error: "INVALID_CREDENTIALS" };
+    }
+    if (error instanceof AuthError) {
+      console.error("login failed", error);
+      return { ok: false, error: "UNKNOWN" };
+    }
+    throw error;
+  }
+
+  redirect("/");
+}
+
+export async function loginWithGoogle() {
+  await signIn("google", { redirectTo: "/" });
+}
+
+export async function logout() {
+  await signOut({ redirectTo: "/login" });
+}
+
 export type RegisterResult =
-  | { ok: true }
   | {
       ok: false;
       error: "VALIDATION";
@@ -38,5 +88,13 @@ export async function register(input: unknown): Promise<RegisterResult> {
     return { ok: false, error: "UNKNOWN" };
   }
 
-  return { ok: true };
+  try {
+    await signIn("credentials", { email, password, redirect: false });
+  } catch (error) {
+    if (!(error instanceof AuthError)) throw error;
+    console.error("sign in after register failed", error);
+    redirect("/login");
+  }
+
+  redirect("/");
 }
