@@ -2,15 +2,32 @@ import { z } from "zod";
 
 import { Importance } from "../../../generated/prisma/enums";
 
-export const importanceSchema = z.nativeEnum(Importance);
+export const importanceSchema = z.nativeEnum(Importance, {
+  errorMap: () => ({ message: "Оберіть важливість" }),
+});
 
 const idSchema = z.string().cuid();
 const versionSchema = z.number().int().nonnegative();
 
 export const eventInputSchema = z.object({
-  title: z.string().trim().min(1).max(200),
-  description: z.string().trim().max(2000).default(""),
-  date: z.date(),
+  title: z
+    .string()
+    .trim()
+    .min(1, "Введіть назву")
+    .max(200, "Назва має бути не довше 200 символів"),
+  description: z
+    .string()
+    .trim()
+    .max(2000, "Опис має бути не довше 2000 символів")
+    .default(""),
+  date: z.date({
+    errorMap: (_issue, ctx) => ({
+      message:
+        ctx.data === undefined || ctx.data === null
+          ? "Оберіть дату й час"
+          : "Некоректна дата",
+    }),
+  }),
   importance: importanceSchema.default(Importance.NORMAL),
 });
 
@@ -22,6 +39,10 @@ export const updateEventSchema = eventInputSchema.extend({
 export const deleteEventSchema = z.object({
   id: idSchema,
   version: versionSchema,
+});
+
+export const eventByIdSchema = z.object({
+  id: idSchema,
 });
 
 export const listEventsSchema = z

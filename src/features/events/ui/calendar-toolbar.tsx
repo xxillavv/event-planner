@@ -1,5 +1,6 @@
 "use client";
 
+import AddIcon from "@mui/icons-material/Add";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import Button from "@mui/material/Button";
@@ -12,12 +13,17 @@ import { dayjs, type Dayjs } from "~/shared/lib/dayjs";
 type CalendarToolbarProps = {
   month: Dayjs;
   onChange: (month: Dayjs) => void;
+  onCreate: () => void;
 };
 
 const capitalize = (value: string) =>
   value.charAt(0).toUpperCase() + value.slice(1);
 
-export function CalendarToolbar({ month, onChange }: CalendarToolbarProps) {
+export function CalendarToolbar({
+  month,
+  onChange,
+  onCreate,
+}: CalendarToolbarProps) {
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 2 }}>
       <Typography
@@ -46,6 +52,22 @@ export function CalendarToolbar({ month, onChange }: CalendarToolbarProps) {
         onClick={() => onChange(month.add(1, "month"))}
       >
         <ChevronRightIcon />
+      </IconButton>
+      <Button
+        variant="contained"
+        startIcon={<AddIcon />}
+        onClick={onCreate}
+        sx={{ display: { xs: "none", sm: "inline-flex" } }}
+      >
+        Нова подія
+      </Button>
+      <IconButton
+        aria-label="Нова подія"
+        color="primary"
+        onClick={onCreate}
+        sx={{ display: { xs: "inline-flex", sm: "none" } }}
+      >
+        <AddIcon />
       </IconButton>
     </Stack>
   );

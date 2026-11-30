@@ -35,6 +35,13 @@ export const getGridRange = (month: Dayjs) => {
   };
 };
 
+const DEFAULT_EVENT_HOUR = 9;
+
+export const defaultEventDate = (day: Dayjs, now: Dayjs = dayjs()) =>
+  day.isSame(now, "day")
+    ? now.add(1, "hour").startOf("hour")
+    : day.hour(DEFAULT_EVENT_HOUR).startOf("hour");
+
 export const groupByDay = <T extends { date: Date }>(events: T[]) => {
   const result = new Map<string, T[]>();
   for (const event of events) {
