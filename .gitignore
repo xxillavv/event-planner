@@ -8,7 +8,8 @@
 # testing
 /coverage
 
-# database
+# database / prisma client
+/generated
 /prisma/db.sqlite
 /prisma/db.sqlite-journal
 db.sqlite
